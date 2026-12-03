@@ -17,6 +17,7 @@ from config import (
 )
 from database import get_db, init_db, get_db_connection
 from seed import seed_database
+from create_translations import ensure_translations, TRANSLATIONS_DATA
 from email_service import (
     send_booking_confirmation,
     send_reschedule_confirmation,
@@ -44,20 +45,26 @@ from notification_service import (
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
 
-# Ensure database is created and seeded on startup
+# Ensure database and translation files are created and seeded on startup
 with app.app_context():
     init_db()
     seed_database()
 
+TRANSLATIONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'translations')
+try:
+    ensure_translations(TRANSLATIONS_DIR)
+except OSError:
+    pass
+
 # Load Translations
 TRANSLATIONS = {}
 for lang in SUPPORTED_LANGUAGES:
-    trans_file = os.path.join(os.path.dirname(__file__), 'translations', f'{lang}.json')
+    trans_file = os.path.join(TRANSLATIONS_DIR, f'{lang}.json')
     if os.path.exists(trans_file):
         with open(trans_file, 'r', encoding='utf-8') as f:
             TRANSLATIONS[lang] = json.load(f)
     else:
-        TRANSLATIONS[lang] = {}
+        TRANSLATIONS[lang] = dict(TRANSLATIONS_DATA.get(lang, {}))
 
 def get_current_ist_datetime():
     return datetime.now(IST)
@@ -106,6 +113,76 @@ def translate_specialization(spec):
     clean_key = "spec_" + spec.replace(" ", "_").replace("&", "and").replace(",", "")
     return t(clean_key, default=spec)
 
+ALL_FAMILY_RELATIONSHIPS = [
+    'Self', 'Father', 'Mother', 'Husband', 'Wife', 'Son', 'Daughter',
+    'Brother', 'Sister', 'Grandfather', 'Grandmother', 'Grandson',
+    'Granddaughter', 'Uncle', 'Aunt', 'Cousin', 'Father-in-law',
+    'Mother-in-law', 'Brother-in-law', 'Sister-in-law', 'Guardian',
+    'Caregiver', 'Other'
+]
+
+RELATIONSHIP_ICONS = {
+    'Self': '👤',
+    'Father': '👨',
+    'Mother': '👩',
+    'Husband': '👨',
+    'Wife': '👩',
+    'Son': '👦',
+    'Daughter': '👧',
+    'Brother': '👦',
+    'Sister': '👧',
+    'Grandfather': '👴',
+    'Grandmother': '👵',
+    'Grandson': '👦',
+    'Granddaughter': '👧',
+    'Uncle': '👨',
+    'Aunt': '👩',
+    'Cousin': '👤',
+    'Father-in-law': '👴',
+    'Mother-in-law': '👵',
+    'Brother-in-law': '👨',
+    'Sister-in-law': '👩',
+    'Guardian': '🛡️',
+    'Caregiver': '🩺',
+    'Other': '👤'
+}
+
+def get_relationship_icon(rel):
+    return RELATIONSHIP_ICONS.get(rel, '👤')
+
+def get_relationship_badge_style(rel):
+    if rel in ['Mother', 'Father', 'Husband', 'Wife', 'Son', 'Daughter']:
+        return "background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;"
+    elif rel in ['Brother', 'Sister', 'Brother-in-law', 'Sister-in-law', 'Cousin']:
+        return "background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;"
+    elif rel in ['Grandfather', 'Grandmother', 'Grandson', 'Granddaughter']:
+        return "background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe;"
+    elif rel in ['Uncle', 'Aunt', 'Father-in-law', 'Mother-in-law']:
+        return "background: #fffbeb; color: #b45309; border: 1px solid #fde68a;"
+    elif rel in ['Guardian', 'Caregiver']:
+        return "background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4;"
+    else:
+        return "background: #f8fafc; color: #475569; border: 1px solid #cbd5e1;"
+
+def get_relationship_avatar_style(rel, gender='Male'):
+    female_rels = ['Mother', 'Wife', 'Daughter', 'Sister', 'Grandmother', 'Granddaughter', 'Aunt', 'Mother-in-law', 'Sister-in-law']
+    if gender == 'Female' or rel in female_rels:
+        return "background: #fce7f3; color: #be185d; border: 2px solid #fbcfe8;"
+    else:
+        return "background: #e0f2fe; color: #0284c7; border: 2px solid #bae6fd;"
+
+@app.template_filter('relationship_icon')
+def filter_relationship_icon(rel):
+    return get_relationship_icon(rel)
+
+@app.template_filter('relationship_badge_style')
+def filter_relationship_badge_style(rel):
+    return get_relationship_badge_style(rel)
+
+@app.template_filter('relationship_avatar_style')
+def filter_relationship_avatar_style(rel, gender='Male'):
+    return get_relationship_avatar_style(rel, gender)
+
 @app.context_processor
 def inject_template_globals():
     """Make translation helper, current user, active lang, and helpers available to all templates."""
@@ -125,7 +202,12 @@ def inject_template_globals():
         'current_user': getattr(g, 'current_user', None),
         'unread_notifications_count': unread_count,
         'now_ist': now_ist,
-        'daily_slots': DAILY_TIME_SLOTS
+        'daily_slots': DAILY_TIME_SLOTS,
+        'all_family_relationships': ALL_FAMILY_RELATIONSHIPS,
+        'relationship_icons': RELATIONSHIP_ICONS,
+        'get_relationship_icon': get_relationship_icon,
+        'get_relationship_badge_style': get_relationship_badge_style,
+        'get_relationship_avatar_style': get_relationship_avatar_style
     }
 
 @app.before_request
