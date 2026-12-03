@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 1.5rem auto;">
+  <div class="card">
+    <div class="card-header">
+      <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--text-dark);">
+        📧 {{ t('nav_test_email') }} &amp; Diagnostic Utility
+      </h1>
+      <p style="color: var(--text-muted); font-size: 0.95rem;">
+        Test and verify your Gmail SMTP integration and Google App Password connectivity.
+      </p>
+    </div>
+
+    <!-- SMTP Connection Status Table -->
+    <div style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+      <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--text-dark);">
+        Current SMTP Configuration (from <code>.env</code>)
+      </h3>
+      <table style="width: 100%; font-size: 0.9rem; border-collapse: collapse;">
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.55rem 0; color: var(--text-muted);">SMTP Host</td>
+          <td style="padding: 0.55rem 0; font-weight: 600; text-align: right;">{{ smtp_host }}</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.55rem 0; color: var(--text-muted);">SMTP Port</td>
+          <td style="padding: 0.55rem 0; font-weight: 600; text-align: right;">{{ smtp_port }} (STARTTLS / Port 587)</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.55rem 0; color: var(--text-muted);">Gmail Address</td>
+          <td style="padding: 0.55rem 0; font-weight: 600; text-align: right;">
+            {% if gmail_address %}
+              <code style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-weight:700;">{{ gmail_address }}</code>
+            {% else %}
+              <span style="color: var(--danger); font-weight: 700;">✕ Not configured in .env</span>
+            {% endif %}
+          </td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.55rem 0; color: var(--text-muted);">Google App Password</td>
+          <td style="padding: 0.55rem 0; font-weight: 600; text-align: right;">
+            {% if has_password %}
+              <span style="color: #15803d; font-weight: 700;">✓ Configured (16 characters)</span>
+            {% else %}
+              <span style="color: var(--danger); font-weight: 700;">✕ Not configured in .env</span>
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 0.55rem 0; color: var(--text-muted);">Configuration Status</td>
+          <td style="padding: 0.55rem 0; font-weight: 700; text-align: right;">
+            {% if is_configured %}
+              <span class="badge badge-confirmed">READY TO SEND</span>
+            {% else %}
+              <span class="badge badge-cancelled">CREDENTIALS MISSING</span>
+            {% endif %}
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Quick Setup Guide Box -->
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+      <h4 style="font-size: 0.95rem; font-weight: 700; color: #1e293b; margin-bottom: 0.5rem;">
+        🛠️ How to configure Gmail SMTP with an App Password in <code>.env</code>:
+      </h4>
+      <ol style="font-size: 0.88rem; color: #475569; padding-left: 1.25rem; margin: 0; line-height: 1.65;">
+        <li>Sign in to your <a href="https://myaccount.google.com/security" target="_blank" rel="noopener" style="color:var(--primary); font-weight:600;">Google Account Security</a> settings and ensure <strong>2-Step Verification</strong> is enabled.</li>
+        <li>Go to <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:var(--primary); font-weight:600;">Google App Passwords</a> and create an App Password (name it <em>MediConnect</em>).</li>
+        <li>Copy the 16-character code (e.g., <code>abcd efgh ijkl mnop</code>) and update your <code>.env</code> file in the project root:
+          <pre style="background: #0f172a; color: #f8fafc; padding: 0.65rem 0.85rem; border-radius: 6px; margin: 0.5rem 0; font-size: 0.85rem; overflow-x: auto;">GMAIL_ADDRESS=your.real.email@gmail.com
+GMAIL_APP_PASSWORD=abcdefghijklmnop
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587</pre>
+        </li>
+        <li>Restart the Flask application or reload this page, then dispatch a test email below.</li>
+      </ol>
+    </div>
+
+    <!-- Test Dispatch Form -->
+    <form method="POST" action="{{ url_for('test_email_page') }}">
+      <div class="form-group">
+        <label class="form-label" for="recipient">Recipient Email Address</label>
+        <input type="email" id="recipient" name="recipient" class="form-control" 
+               placeholder="Enter recipient email (e.g., patient@example.com)" 
+               value="{{ default_recipient }}" required>
+        <small style="color: var(--text-muted); display: block; margin-top: 0.35rem;">
+          The system will send an automated diagnostic email to this address via Gmail SMTP.
+        </small>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; flex-wrap: wrap;">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline">
+          {{ t('btn_back') }}
+        </a>
+        <button type="submit" class="btn btn-primary">
+          🚀 Send Test Verification Email
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

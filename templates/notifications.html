@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 860px; margin: 1rem auto 2.5rem auto;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+      <h1 style="font-size:1.85rem; font-weight:800; color:var(--text-dark); display: flex; align-items: center; gap: 0.5rem;">
+        <span>🔔</span> {{ t('notifications_title') }} &amp; Messages
+      </h1>
+      <p style="color:var(--text-muted);">
+        Review in-app alerts and simulated SMS notifications generated for your appointments and family members.
+      </p>
+    </div>
+    {% if notifications %}
+      <form method="POST" action="{{ url_for('notifications_read_all') }}">
+        <button type="submit" class="btn btn-outline btn-sm">
+          ✓ {{ t('btn_mark_all_read') }}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  <!-- Filter Tabs: All | Family SMS | In-App Alerts -->
+  <div style="display:flex; gap:0.5rem; border-bottom:1px solid var(--border-color); margin-bottom:1.5rem; overflow-x:auto;">
+    <a href="{{ url_for('notifications_page', filter='all') }}" 
+       style="padding:0.75rem 1.25rem; font-weight:700; font-size:0.95rem; border-bottom:3px solid {% if notif_filter == 'all' %}var(--primary){% else %}transparent{% endif %}; color:{% if notif_filter == 'all' %}var(--primary){% else %}var(--text-muted){% endif %}; text-decoration:none;">
+      📬 All Messages ({{ all_count }})
+    </a>
+    <a href="{{ url_for('notifications_page', filter='sms') }}" 
+       style="padding:0.75rem 1.25rem; font-weight:700; font-size:0.95rem; border-bottom:3px solid {% if notif_filter == 'sms' %}var(--primary){% else %}transparent{% endif %}; color:{% if notif_filter == 'sms' %}var(--primary){% else %}var(--text-muted){% endif %}; text-decoration:none;">
+      📱 Family SMS Alerts ({{ sms_count }})
+    </a>
+    <a href="{{ url_for('notifications_page', filter='app') }}" 
+       style="padding:0.75rem 1.25rem; font-weight:700; font-size:0.95rem; border-bottom:3px solid {% if notif_filter == 'app' %}var(--primary){% else %}transparent{% endif %}; color:{% if notif_filter == 'app' %}var(--primary){% else %}var(--text-muted){% endif %}; text-decoration:none;">
+      🔔 In-App Alerts ({{ app_count }})
+    </a>
+  </div>
+
+  {% if notifications %}
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      {% for notif in notifications %}
+        {% if notif.channel == 'SMS' %}
+          <!-- ============================================================= -->
+          <!-- SIMULATED SMS CARD TO FAMILY MEMBER -->
+          <!-- ============================================================= -->
+          <div class="card" style="padding: 1.25rem; border-left: 4px solid #10b981; background: #f0fdf4; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.6rem; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <span class="badge" style="background: #dcfce7; color: #15803d; font-weight: 800; border: 1px solid #86efac; font-size: 0.75rem;">
+                  📱 SIMULATED SMS
+                </span>
+
+                {% if notif.type == 'BOOKING' %}
+                  <span class="badge badge-confirmed">📅 Booking Confirmed</span>
+                {% elif notif.type == 'RESCHEDULE' %}
+                  <span class="badge badge-rescheduled">🔄 Rescheduled</span>
+                {% elif notif.type == 'CANCELLATION' %}
+                  <span class="badge badge-cancelled">✕ Cancelled</span>
+                {% endif %}
+
+                <strong style="font-size: 1.05rem; color: #064e3b;">
+                  To: {{ notif.recipient_name or 'Family Member' }} 
+                  <span style="font-size: 0.85rem; color: #047857; font-weight: 600;">(+91 {{ notif.recipient_phone }})</span>
+                </strong>
+
+                {% if not notif.is_read %}
+                  <span class="badge" style="background:#ccfbf1; color:#0f766e; font-weight:700; font-size:0.7rem;">NEW</span>
+                {% endif %}
+              </div>
+
+              <small style="color: #166534; font-size: 0.8rem; white-space: nowrap;">
+                {{ notif.created_at }} IST
+              </small>
+            </div>
+
+            <!-- Simulated SMS Message Bubble -->
+            <div style="background: #ffffff; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 0.9rem 1.15rem; margin: 0.5rem 0 0.75rem 0; box-shadow: 0 1px 2px rgba(0,0,0,0.04); position: relative;">
+              <div style="font-size: 0.75rem; font-weight: 700; color: #059669; text-transform: uppercase; margin-bottom: 0.25rem;">
+                SMS Message Text
+              </div>
+              <p style="color: #0f172a; font-size: 0.96rem; line-height: 1.5; font-family: monospace, sans-serif; font-weight: 500;">
+                "{{ notif.message_en or notif.message }}"
+              </p>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-top: 0.5rem; border-top: 1px dashed #bbf7d0; padding-top: 0.6rem; font-size: 0.82rem; color: #15803d;">
+              <div>
+                <span>✓ Status: <strong>Delivered to Device (Simulated)</strong></span>
+              </div>
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                {% if notif.appointment_id %}
+                  <a href="{{ url_for('confirmation', appointment_id=notif.appointment_id) }}" class="btn btn-outline btn-sm" style="background: #ffffff;">
+                    📄 View Appointment
+                  </a>
+                {% endif %}
+                {% if not notif.is_read %}
+                  <form method="POST" action="{{ url_for('notifications_read_one', notification_id=notif.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-sm" style="background: none; border: 1px solid #86efac; color: #065f46; padding: 0.3rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.82rem;">
+                      ✓ Mark read
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <!-- ============================================================= -->
+          <!-- STANDARD IN-APP NOTIFICATION -->
+          <!-- ============================================================= -->
+          <div class="card" style="padding: 1.25rem; {% if not notif.is_read %}border-left: 4px solid var(--primary); background: #f0fdfa;{% endif %}">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                {% if notif.type == 'BOOKING' %}
+                  <span class="badge badge-confirmed">📅 Booking</span>
+                {% elif notif.type == 'RESCHEDULE' %}
+                  <span class="badge badge-rescheduled">🔄 Rescheduled</span>
+                {% elif notif.type == 'CANCELLATION' %}
+                  <span class="badge badge-cancelled">✕ Cancelled</span>
+                {% else %}
+                  <span class="badge badge-active">ℹ️ Info</span>
+                {% endif %}
+
+                <strong style="font-size: 1.05rem; color: var(--text-dark);">
+                  {% if current_lang == 'kn' and notif.title_kn %}
+                    {{ notif.title_kn }}
+                  {% elif current_lang == 'hi' and notif.title_hi %}
+                    {{ notif.title_hi }}
+                  {% elif current_lang == 'te' and notif.title_te %}
+                    {{ notif.title_te }}
+                  {% else %}
+                    {{ notif.title_en or notif.title }}
+                  {% endif %}
+                </strong>
+
+                {% if not notif.is_read %}
+                  <span class="badge" style="background:#ccfbf1; color:#0f766e; font-weight:700; font-size:0.7rem;">NEW</span>
+                {% endif %}
+              </div>
+
+              <small style="color: var(--text-muted); font-size: 0.8rem; white-space: nowrap;">
+                {{ notif.created_at }} IST
+              </small>
+            </div>
+
+            <p style="color: var(--text-dark); margin: 0.5rem 0 0.75rem 0; font-size: 0.95rem; line-height: 1.55;">
+              {% if current_lang == 'kn' and notif.message_kn %}
+                {{ notif.message_kn }}
+              {% elif current_lang == 'hi' and notif.message_hi %}
+                {{ notif.message_hi }}
+              {% elif current_lang == 'te' and notif.message_te %}
+                {{ notif.message_te }}
+              {% else %}
+                {{ notif.message_en or notif.message }}
+              {% endif %}
+            </p>
+
+            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; margin-top: 0.5rem; border-top: 1px solid var(--border-color); padding-top: 0.6rem;">
+              {% if notif.appointment_id %}
+                <a href="{{ url_for('confirmation', appointment_id=notif.appointment_id) }}" class="btn btn-outline btn-sm">
+                  📄 View Appointment
+                </a>
+              {% endif %}
+              {% if not notif.is_read %}
+                <form method="POST" action="{{ url_for('notifications_read_one', notification_id=notif.id) }}" style="display: inline;">
+                  <button type="submit" class="btn btn-sm" style="background: none; border: 1px solid var(--border-color); color: var(--text-muted); padding: 0.3rem 0.75rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.85rem;">
+                    ✓ Mark as read
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: 3.5rem 1.5rem;">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">🔔</div>
+      <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">{{ t('notifications_empty') }}</h3>
+      <p style="color: var(--text-muted); margin-bottom: 1.5rem;">No notifications found under this filter.</p>
+      <a href="{{ url_for('book_wizard') }}" class="btn btn-primary">{{ t('btn_book_now') }}</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

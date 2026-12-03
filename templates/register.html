@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 1.5rem auto;">
+  <div class="card">
+    <div class="card-header" style="text-align:center;">
+      <h2 style="font-size:1.6rem; font-weight:700; color:var(--primary); margin-bottom:0.3rem;">
+        {{ t('register_title') }}
+      </h2>
+      <p style="color:var(--text-muted); font-size:0.9rem;">{{ t('register_subtitle') }}</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('register') }}">
+      <div class="form-group">
+        <label class="form-label" for="full_name">{{ t('full_name_label') }}</label>
+        <input type="text" id="full_name" name="full_name" class="form-control" placeholder="e.g. Ramesh Kumar" required autofocus>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="email">{{ t('email_label') }}</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="user@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="phone">{{ t('phone_label') }}</label>
+          <input type="tel" id="phone" name="phone" class="form-control" placeholder="9876543210" pattern="[0-9]{10}" title="10-digit mobile number" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="preferred_language">{{ t('preferred_lang_label') }}</label>
+        <select id="preferred_language" name="preferred_language" class="form-control">
+          <option value="en" {% if current_lang == 'en' %}selected{% endif %}>English</option>
+          <option value="kn" {% if current_lang == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+          <option value="hi" {% if current_lang == 'hi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+          <option value="te" {% if current_lang == 'te' %}selected{% endif %}>తెలుగు (Telugu)</option>
+          <option value="ta" {% if current_lang == 'ta' %}selected{% endif %}>தமிழ் (Tamil)</option>
+          <option value="ml" {% if current_lang == 'ml' %}selected{% endif %}>മലയാളം (Malayalam)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="password">{{ t('password_label') }}</label>
+          <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" minlength="6" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">{{ t('confirm_password_label') }}</label>
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="••••••••" minlength="6" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%; padding:0.75rem; margin-top:0.5rem;">
+        📝 {{ t('nav_register') }}
+      </button>
+    </form>
+
+    <div style="margin-top:1.5rem; text-align:center; font-size:0.9rem; color:var(--text-muted);">
+      {{ t('already_account') }} <a href="{{ url_for('login') }}" style="font-weight:600;">{{ t('login_link') }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

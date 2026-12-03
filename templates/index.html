@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="hero-content">
+    <h1 class="hero-title">{{ t('hero_title') }}</h1>
+    <p class="hero-subtitle">{{ t('hero_subtitle') }}</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('doctors') }}" class="btn btn-hero">🔍 {{ t('hero_cta_find') }}</a>
+      {% if not current_user %}
+        <a href="{{ url_for('login') }}" class="btn btn-hero-outline">🔑 {{ t('hero_cta_login') }}</a>
+      {% else %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-hero-outline">📊 {{ t('nav_dashboard') }}</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Healthcare Statistics Banner -->
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; margin-bottom: 2.5rem; text-align: center;">
+  <div class="card" style="padding: 1.25rem;">
+    <div style="font-size:2rem; font-weight:800; color:var(--primary);">{{ hospitals_count }}+</div>
+    <div style="color:var(--text-muted); font-size:0.9rem;">{{ t('stats_hospitals') }}</div>
+  </div>
+  <div class="card" style="padding: 1.25rem;">
+    <div style="font-size:2rem; font-weight:800; color:var(--secondary);">{{ doctors_count }}+</div>
+    <div style="color:var(--text-muted); font-size:0.9rem;">{{ t('stats_specialists') }}</div>
+  </div>
+  <div class="card" style="padding: 1.25rem;">
+    <div style="font-size:2rem; font-weight:800; color:var(--primary);">16 / day</div>
+    <div style="color:var(--text-muted); font-size:0.9rem;">{{ t('stats_slots') }}</div>
+  </div>
+  <div class="card" style="padding: 1.25rem;">
+    <div style="font-size:2rem; font-weight:800; color:var(--success);">100%</div>
+    <div style="color:var(--text-muted); font-size:0.9rem;">{{ t('stats_recovery') }}</div>
+  </div>
+</div>
+
+<!-- Core Engineering Objectives Section -->
+<div style="margin-bottom: 3rem;">
+  <div style="text-align: center; max-width: 700px; margin: 0 auto 2rem;">
+    <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-dark); margin-bottom: 0.5rem;">
+      Smart City Healthcare Scheduling Engine
+    </h2>
+    <p style="color: var(--text-muted);">
+      Engineered to solve high-density urban outpatient hospital bottlenecks with zero race conditions.
+    </p>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-box">
+      <div class="feature-icon">🧠</div>
+      <h3 class="feature-title">{{ t('feat_smart_schedule_title') }}</h3>
+      <p class="feature-desc">{{ t('feat_smart_schedule_desc') }}</p>
+    </div>
+
+    <div class="feature-box">
+      <div class="feature-icon">🛡️</div>
+      <h3 class="feature-title">{{ t('feat_no_double_booking_title') }}</h3>
+      <p class="feature-desc">{{ t('feat_no_double_booking_desc') }}</p>
+    </div>
+
+    <div class="feature-box">
+      <div class="feature-icon">👨‍👩‍👧‍👦</div>
+      <h3 class="feature-title">{{ t('feat_family_coordination_title') }}</h3>
+      <p class="feature-desc">{{ t('feat_family_coordination_desc') }}</p>
+    </div>
+
+    <div class="feature-box">
+      <div class="feature-icon">⚡</div>
+      <h3 class="feature-title">{{ t('feat_slot_recovery_title') }}</h3>
+      <p class="feature-desc">{{ t('feat_slot_recovery_desc') }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Featured Doctors Directory Showcase -->
+<div style="margin-bottom: 3rem;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem;">
+    <div>
+      <h2 style="font-size: 1.5rem; font-weight: 700;">Top Verified Specialists in Bengaluru</h2>
+      <p style="color:var(--text-muted); font-size:0.92rem;">Instant online booking with real-time slot validation</p>
+    </div>
+    <a href="{{ url_for('doctors') }}" class="btn btn-outline btn-sm">View All 16+ Doctors &rarr;</a>
+  </div>
+
+  <div class="doctor-grid">
+    {% for doc in featured_doctors %}
+      <div class="doctor-card">
+        <div>
+          <div class="doc-header">
+            <div class="doc-avatar">{{ doc.name[4] if doc.name.startswith('Dr. ') else doc.name[0] }}</div>
+            <div>
+              <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                <h3 class="doc-name" style="margin-bottom:0;">
+                  {% if current_lang == 'kn' and doc.name_kn %}{{ doc.name_kn }}{% else %}{{ doc.name }}{% endif %}
+                </h3>
+                {% if doc.consultation_fee == 0 %}
+                  <span class="badge badge-free">Free</span>
+                {% endif %}
+              </div>
+              <div class="doc-spec">{{ translate_specialization(doc.specialization) }}</div>
+              <div class="doc-hospital">🏥 {{ doc.hospital_name }} ({{ doc.hospital_area }})</div>
+            </div>
+          </div>
+
+          <div class="doc-meta">
+            <div class="meta-item">
+              <span>⭐</span>
+              <strong>{{ doc.rating }}</strong>
+            </div>
+            <div class="meta-item">
+              <span>🎓</span>
+              <span>{{ doc.experience_years }} {{ t('doctor_card_experience') }}</span>
+            </div>
+            <div class="meta-item">
+              <span>💳</span>
+              {% if doc.consultation_fee == 0 %}
+                <strong style="color: #15803d;">Free</strong>
+              {% else %}
+                <strong>₹{{ "%.0f"|format(doc.consultation_fee) }}</strong>
+              {% endif %}
+            </div>
+          </div>
+
+          <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5; margin-bottom:1rem;">
+            {% if current_lang == 'kn' and doc.bio_kn %}{{ doc.bio_kn }}{% else %}{{ doc.bio }}{% endif %}
+          </p>
+        </div>
+
+        <div style="display:flex; gap:0.5rem;">
+          <a href="{{ url_for('doctor_detail', doctor_id=doc.id) }}" class="btn btn-outline btn-sm" style="flex:1;">
+            {{ t('btn_view_details') }}
+          </a>
+          <a href="{{ url_for('book_appointment', doctor_id=doc.id) }}" class="btn btn-primary btn-sm" style="flex:1;">
+            {{ t('btn_book_now') }}
+          </a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

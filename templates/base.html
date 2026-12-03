@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ t('app_name') }} - {{ t('app_tagline') }}</title>
+  <!-- Noto Sans Typography Stack (English, Kannada, Devanagari, Telugu, Tamil, Malayalam) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Navigation Header -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="{{ url_for('index') }}" class="brand">
+        <div class="brand-icon">✚</div>
+        <div class="brand-text">{{ t('app_name') }} <span>City</span></div>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="{{ url_for('index') }}">{{ t('nav_home') }}</a></li>
+        <li class="nav-item"><a href="{{ url_for('doctors') }}">{{ t('nav_doctors') }}</a></li>
+        {% if current_user %}
+          <li class="nav-item"><a href="{{ url_for('dashboard') }}">{{ t('nav_dashboard') }}</a></li>
+          <li class="nav-item"><a href="{{ url_for('book_wizard') }}" style="color:var(--primary); font-weight:700;">📅 {{ t('btn_book_now') }}</a></li>
+          <li class="nav-item"><a href="{{ url_for('my_appointments') }}">{{ t('nav_appointments') }}</a></li>
+          <li class="nav-item"><a href="{{ url_for('family') }}">{{ t('nav_family') }}</a></li>
+          <li class="nav-item"><a href="{{ url_for('notifications_page') }}">{{ t('nav_notifications') }}</a></li>
+        {% endif %}
+      </ul>
+
+      <div class="nav-user">
+        <!-- Compact Language Dropdown Menu -->
+        <div class="lang-dropdown-wrapper">
+          <button type="button" class="lang-dropdown-btn" id="langDropdownToggle" aria-haspopup="true" aria-expanded="false" title="{{ t('nav_language') }}">
+            <span class="lang-btn-text">
+              {% if current_lang == 'kn' %}KN | ಕನ್ನಡ ▼
+              {% elif current_lang == 'hi' %}HI | हिंदी ▼
+              {% elif current_lang == 'ta' %}TA | தமிழ் ▼
+              {% elif current_lang == 'ml' %}ML | മലയാളം ▼
+              {% elif current_lang == 'te' %}TE | తెలుగు ▼
+              {% else %}EN | English ▼{% endif %}
+            </span>
+          </button>
+          <div class="lang-dropdown-menu" id="langDropdownMenu" role="menu">
+            <a href="{{ url_for('set_language', lang='en') }}" class="lang-dropdown-item {% if current_lang == 'en' %}active{% endif %}" role="menuitem">
+              <span class="lang-item-name">English</span>
+              {% if current_lang == 'en' %}<span class="lang-item-check">✓</span>{% endif %}
+            </a>
+            <a href="{{ url_for('set_language', lang='kn') }}" class="lang-dropdown-item {% if current_lang == 'kn' %}active{% endif %}" role="menuitem">
+              <span class="lang-item-name">ಕನ್ನಡ (Kannada)</span>
+              {% if current_lang == 'kn' %}<span class="lang-item-check">✓</span>{% endif %}
+            </a>
+            <a href="{{ url_for('set_language', lang='hi') }}" class="lang-dropdown-item {% if current_lang == 'hi' %}active{% endif %}" role="menuitem">
+              <span class="lang-item-name">हिंदी (Hindi)</span>
+              {% if current_lang == 'hi' %}<span class="lang-item-check">✓</span>{% endif %}
+            </a>
+            <a href="{{ url_for('set_language', lang='te') }}" class="lang-dropdown-item {% if current_lang == 'te' %}active{% endif %}" role="menuitem">
+              <span class="lang-item-name">తెలుగు (Telugu)</span><!-- తెలుగు(Telugu) -->
+              {% if current_lang == 'te' %}<span class="lang-item-check">✓</span>{% endif %}
+            </a>
+            <a href="{{ url_for('set_language', lang='ta') }}" class="lang-dropdown-item {% if current_lang == 'ta' %}active{% endif %}" role="menuitem">
+              <span class="lang-item-name">தமிழ் (Tamil)</span>
+              {% if current_lang == 'ta' %}<span class="lang-item-check">✓</span>{% endif %}
+            </a>
+            <a href="{{ url_for('set_language', lang='ml') }}" class="lang-dropdown-item {% if current_lang == 'ml' %}active{% endif %}" role="menuitem">
+              <span class="lang-item-name">മലയാളം (Malayalam)</span>
+              {% if current_lang == 'ml' %}<span class="lang-item-check">✓</span>{% endif %}
+            </a>
+          </div>
+        </div>
+
+        {% if current_user %}
+          <!-- In-App Notifications Bell Icon with Unread Count Badge -->
+          <a href="{{ url_for('notifications_page') }}" class="nav-bell" title="{{ t('nav_notifications') }}">
+            🔔
+            {% if unread_notifications_count > 0 %}
+              <span class="bell-badge">{{ unread_notifications_count }}</span>
+            {% endif %}
+          </a>
+          <a href="{{ url_for('dashboard') }}" class="user-badge" title="{{ current_user.email }}">
+            👤 {{ current_user.full_name }}
+          </a>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">{{ t('nav_logout') }}</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">{{ t('nav_login') }}</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">{{ t('nav_register') }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="main-content">
+    <!-- Flash Notifications -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;font-size:1.1rem;color:inherit;">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% if content_error %}
+      <div class="card" style="text-align:center; padding: 3rem 1.5rem;">
+        <h2 style="color:var(--danger); margin-bottom:1rem;">{{ content_error }}</h2>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">{{ t('btn_back') }}</a>
+      </div>
+    {% else %}
+      {% block content %}{% endblock %}
+    {% endif %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div style="max-width:1200px; margin:0 auto;">
+      <p style="font-weight:600; color:var(--text-dark); margin-bottom:0.3rem;">
+        {{ t('footer_text') }}
+      </p>
+      <p>{{ t('footer_rights') }} &bull; Bengaluru Urban Healthcare Initiative</p>
+      <div style="margin-top:0.6rem;">
+        <a href="{{ url_for('language_settings') }}" style="font-size:0.85rem; color:var(--primary);">
+          🌐 {{ t('language_page_title') }}
+        </a>
+        <a href="{{ url_for('test_email_page') }}" style="font-size:0.85rem; color:var(--primary); margin-left:1.5rem;">
+          📧 {{ t('nav_test_email') }}
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

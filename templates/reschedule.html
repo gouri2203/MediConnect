@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 1.5rem auto;">
+  <div style="margin-bottom: 1rem;">
+    <a href="{{ url_for('my_appointments') }}" class="btn btn-outline btn-sm">
+      &larr; {{ t('btn_back') }}
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--text-dark);">
+        🔄 {{ t('reschedule_title') }}
+      </h2>
+      <p style="color: var(--text-muted); font-size: 0.95rem;">
+        {{ t('reschedule_subtitle') }} <strong>{{ appt.doctor_name }}</strong> ({{ translate_specialization(appt.specialization) }})
+      </p>
+    </div>
+
+    <!-- Current Booking Summary Box -->
+    <div style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+      <div style="font-weight: 700; color: var(--text-muted); font-size: 0.82rem; text-transform: uppercase; margin-bottom: 0.4rem;">
+        {{ t('current_booking_details') }}
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <div style="font-size: 1.15rem; font-weight: 700; color: var(--text-dark);">
+            📅 {{ appt.appointment_date }} &bull; ⏰ {{ appt.appointment_time }} IST
+          </div>
+          <div style="font-size: 0.88rem; color: var(--text-muted);">
+            Reference: <strong>{{ appt.reference_no }}</strong> &bull; Patient: <strong>{{ appt.patient_name }}</strong>
+          </div>
+        </div>
+        <span class="badge badge-confirmed">{{ t('status_confirmed') }}</span>
+      </div>
+    </div>
+
+    <!-- Objective 4 Assurance Notice -->
+    <div style="background: var(--secondary-light); border-left: 4px solid var(--secondary); padding: 0.85rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem; font-size: 0.85rem; color: #0369a1;">
+      🛡️ <strong>{{ t('reschedule_safety_note') }}</strong>
+    </div>
+
+    <!-- Objective 2: Smart Slot Recommendations Panel -->
+    <div class="suggestions-box">
+      <div class="suggestions-title">
+        <span>🧠</span>
+        <strong>{{ t('smart_suggestions_title') }}</strong>
+      </div>
+      <p style="font-size: 0.88rem; color: #166534; margin-bottom: 0.75rem;">
+        {{ t('smart_suggestions_desc') }}
+      </p>
+
+      {% if suggestions %}
+        <div class="suggestions-list">
+          {% for sug in suggestions %}
+            <button type="button" class="suggestion-pill" data-date="{{ sug.date }}" data-time="{{ sug.time }}">
+              📅 {{ sug.display_date }} &bull; ⏰ {{ sug.time }}
+            </button>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size: 0.85rem; color: #78350f;">{{ t('no_suggestions_found') }}</p>
+      {% endif %}
+    </div>
+
+    <!-- Reschedule Form -->
+    <form method="POST" action="{{ url_for('reschedule_appointment', appointment_id=appt.id) }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="appointment_date">{{ t('appointment_date') }}</label>
+          <input type="date" id="appointment_date" name="new_date" class="form-control" value="{{ appt.appointment_date }}" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="appointment_time">{{ t('appointment_time') }}</label>
+          <select id="appointment_time" name="new_time" class="form-control" required>
+            {% for slot_time in daily_slots %}
+              <option value="{{ slot_time }}" {% if slot_time == appt.appointment_time %}selected{% endif %}>
+                {{ slot_time }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.5rem;">
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1.05rem;">
+          🔄 {{ t('btn_reschedule') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/booking.js') }}"></script>
+{% endblock %}

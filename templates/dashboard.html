@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+      <h1 style="font-size:1.85rem; font-weight:800; color:var(--text-dark);">
+        {{ t('dashboard_title') }}
+      </h1>
+      <p style="color:var(--text-muted);">
+        {{ t('welcome_back') }}, <strong>{{ current_user.full_name }}</strong>!
+      </p>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <a href="{{ url_for('book_wizard') }}" class="btn btn-primary">
+        ➕ {{ t('btn_book_now') }}
+      </a>
+      <a href="{{ url_for('family') }}" class="btn btn-outline">
+        👨‍👩‍👧 {{ t('nav_family') }}
+      </a>
+    </div>
+  </div>
+
+  <!-- Metric Badges -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1.25rem; margin-bottom:2rem;">
+    <div class="card" style="display:flex; align-items:center; gap:1rem;">
+      <div style="font-size:2.2rem; background:var(--primary-light); color:var(--primary); width:60px; height:60px; border-radius:var(--radius-md); display:flex; align-items:center; justify-content:center;">
+        📅
+      </div>
+      <div>
+        <div style="font-size:1.75rem; font-weight:800;">{{ total_active }}</div>
+        <div style="color:var(--text-muted); font-size:0.85rem;">{{ t('tab_upcoming') }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex; align-items:center; gap:1rem;">
+      <div style="font-size:2.2rem; background:var(--secondary-light); color:var(--secondary); width:60px; height:60px; border-radius:var(--radius-md); display:flex; align-items:center; justify-content:center;">
+        ✅
+      </div>
+      <div>
+        <div style="font-size:1.75rem; font-weight:800;">{{ total_completed }}</div>
+        <div style="color:var(--text-muted); font-size:0.85rem;">{{ t('tab_completed') }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex; align-items:center; gap:1rem;">
+      <div style="font-size:2.2rem; background:#fef3c7; color:#d97706; width:60px; height:60px; border-radius:var(--radius-md); display:flex; align-items:center; justify-content:center;">
+        👨‍👩‍👦
+      </div>
+      <div>
+        <div style="font-size:1.75rem; font-weight:800;">{{ managed_family_members|length if managed_family_members is defined else family_members|length }}</div>
+        <div style="color:var(--text-muted); font-size:0.85rem;">Family Members</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming Appointments Section -->
+  <div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-size:1.25rem; font-weight:700;">{{ t('upcoming_appointments') }}</h2>
+      <a href="{{ url_for('my_appointments') }}" style="font-size:0.9rem; font-weight:600;">
+        {{ t('view_all_appointments') }} &rarr;
+      </a>
+    </div>
+
+    {% if upcoming_appointments %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ t('booking_ref') }}</th>
+              <th>{{ t('patient_name') }}</th>
+              <th>{{ t('doctor_name') }}</th>
+              <th>{{ t('hospital_name') }}</th>
+              <th>{{ t('appointment_date') }} & {{ t('appointment_time') }}</th>
+              <th>{{ t('col_actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in upcoming_appointments %}
+              <tr>
+                <td><strong>{{ appt.reference_no }}</strong></td>
+                <td>
+                  <span style="font-weight:600;">{{ appt.patient_name }}</span>
+                  {% if appt.booked_by_name %}
+                    <div style="font-size:0.75rem; color:var(--text-muted);">
+                      Booked by: <strong>{{ appt.booked_by_name }}</strong>
+                    </div>
+                  {% endif %}
+                  {% if appt.patient_id != current_user.id %}
+                    <span class="badge badge-active" style="margin-left:0.3rem; font-size:0.7rem;">Family</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div>{{ appt.doctor_name }}</div>
+                  <small style="color:var(--primary); font-weight:600;">{{ translate_specialization(appt.specialization) }}</small>
+                </td>
+                <td>{{ appt.hospital_name }}</td>
+                <td>
+                  <div>📅 {{ appt.appointment_date }}</div>
+                  <div style="font-weight:600; color:var(--text-dark);">⏰ {{ appt.appointment_time }}</div>
+                </td>
+                <td>
+                  <div style="display:flex; gap:0.4rem;">
+                    <a href="{{ url_for('confirmation', appointment_id=appt.id) }}" class="btn btn-outline btn-sm" title="View Receipt">
+                      📄
+                    </a>
+                    <a href="{{ url_for('reschedule_appointment', appointment_id=appt.id) }}" class="btn btn-outline btn-sm" title="{{ t('btn_reschedule') }}">
+                      🔄 {{ t('btn_reschedule') }}
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="text-align:center; padding:2.5rem 1rem;">
+        <div style="font-size:2.5rem; margin-bottom:0.75rem;">🩺</div>
+        <p style="color:var(--text-muted); margin-bottom:1rem;">{{ t('no_upcoming_appointments') }}</p>
+        <a href="{{ url_for('doctors') }}" class="btn btn-primary">{{ t('book_first_appointment') }}</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Managed Family Members Section -->
+  <div class="card">
+    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-size:1.25rem; font-weight:700;">👨‍👩‍👧‍👦 Family Members</h2>
+      <a href="{{ url_for('family') }}" class="btn btn-outline btn-sm">
+        ⚙️ Manage Family
+      </a>
+    </div>
+
+    {% if managed_family_members %}
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+        {% for mem in managed_family_members %}
+          <div style="border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; display:flex; justify-content:space-between; align-items:center; background:#ffffff;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <div style="width: 44px; height: 44px; border-radius: 50%; {{ mem.relationship|relationship_avatar_style(mem.gender) }}; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                {{ mem.relationship|relationship_icon }}
+              </div>
+              <div>
+                <div style="font-weight:700; color:var(--text-dark);">{{ mem.full_name }}</div>
+                <div style="font-size:0.82rem; color:var(--text-muted);">
+                  <span class="badge" style="{{ mem.relationship|relationship_badge_style }}; font-size: 0.72rem; padding: 2px 6px;">{{ mem.relationship }}</span>
+                  &bull; {% if mem.mobile_number %}+91 {{ mem.mobile_number }}{% else %}+91 {{ current_user.phone }}{% endif %}
+                </div>
+              </div>
+            </div>
+            <a href="{{ url_for('book_wizard', target_type='family', member_id=mem.id) }}" class="btn btn-primary btn-sm" title="Book appointment for {{ mem.full_name }}">
+              📅 Book
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% elif family_members %}
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+        {% for mem in family_members %}
+          <div style="border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:700; color:var(--text-dark);">{{ mem.full_name }}</div>
+              <div style="font-size:0.85rem; color:var(--text-muted);">{{ mem.relationship }} &bull; {{ mem.phone }}</div>
+            </div>
+            <a href="{{ url_for('book_wizard') }}" class="btn btn-outline btn-sm" title="Book for this member">
+              ➕ {{ t('btn_book_for_family') }}
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="text-align:center; padding:1.5rem 1rem;">
+        <p style="color:var(--text-muted); margin-bottom:0.75rem;">No family members added yet.</p>
+        <a href="{{ url_for('family') }}" class="btn btn-outline btn-sm">➕ Add Family Member</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

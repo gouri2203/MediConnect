@@ -1,0 +1,702 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="margin-bottom: 2.5rem;">
+  <!-- Header Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+    <div>
+      <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 0.5rem;">
+        <span>👨‍👩‍👧‍👦</span> {{ t('family_title') }}
+      </h1>
+      <p style="color: var(--text-muted); margin-top: 0.25rem; font-size: 0.95rem;">
+        Manage family members, book appointments for loved ones, and coordinate medical schedules from one unified dashboard.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+      <a href="{{ url_for('book_wizard') }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+        <span>📅</span> Book Appointment
+      </a>
+
+      <!-- + Add Family Member Button with Dropdown -->
+      <div style="position: relative; display: inline-block;">
+        <div style="display: inline-flex; border-radius: var(--radius-md);">
+          <button type="button" class="btn btn-outline" id="btnAddFamilyMember" onclick="openAddModal()" style="display: inline-flex; align-items: center; gap: 0.4rem; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none;" title="Add a new family member">
+            <span>➕</span> + Add Family Member
+          </button>
+          <button type="button" class="btn btn-outline" id="btnToggleRelDropdown" onclick="toggleRelDropdown(event)" style="padding: 0.55rem 0.65rem; border-top-left-radius: 0; border-bottom-left-radius: 0;" title="Quick Select Relationship Dropdown">
+            ▾
+          </button>
+        </div>
+        
+        <!-- Attached Dropdown Menu displaying all 23 relationships -->
+        <div id="btnRelationshipMenu" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); background: #ffffff; border: 1.5px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); width: 280px; max-height: 380px; overflow-y: auto; z-index: 1500; padding: 0.5rem 0;">
+          <div style="padding: 0.4rem 0.85rem; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border-color); margin-bottom: 0.35rem;">
+            Select Relationship
+          </div>
+          {% for rel in all_family_relationships %}
+            <button type="button" onclick="selectRelationshipAndOpenModal('{{ rel }}')" style="width: 100%; text-align: left; padding: 0.55rem 0.85rem; background: none; border: none; font-size: 0.9rem; color: var(--text-dark); cursor: pointer; display: flex; align-items: center; gap: 0.6rem; transition: background 0.15s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='none'">
+              <span>{{ rel|relationship_icon }}</span>
+              <span>{{ rel }}</span>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('seed_demo_family_members_route') }}" style="display: inline;">
+        <button type="submit" class="btn btn-sm btn-outline" style="padding: 0.55rem 0.85rem; color: var(--text-muted);" title="Reload sample demonstration members: Lakshmi, Ramesh, Ananya">
+          🔄 Sample Members
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Family Members Card Grid Section -->
+  <div style="margin-bottom: 2.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h2 style="font-size: 1.35rem; font-weight: 700; color: var(--text-dark);">
+        Family Members ({{ managed_family_members|length }})
+      </h2>
+      <span style="font-size: 0.85rem; color: var(--text-muted);">
+        Main Account Holder: <strong>{{ current_user.full_name }}</strong>
+      </span>
+    </div>
+
+    {% if managed_family_members %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">
+        {% for mem in managed_family_members %}
+          <div class="card family-card" style="display: flex; flex-direction: column; justify-content: space-between; border-top: 4px solid var(--primary); transition: transform 0.2s, box-shadow 0.2s;">
+            <div>
+              <!-- Card Header with Avatar and Relationship Badge -->
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                <div style="display: flex; align-items: center; gap: 0.85rem;">
+                  <div class="avatar-circle" style="
+                    width: 52px; height: 52px; border-radius: 50%;
+                    {{ mem.relationship|relationship_avatar_style(mem.gender) }}
+                    display: flex; align-items: center; justify-content: center;
+                    font-size: 1.35rem; font-weight: 800;">
+                    {{ mem.relationship|relationship_icon }}
+                  </div>
+                  <div>
+                    <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-dark); margin-bottom: 2px;">
+                      {{ mem.full_name }}
+                    </h3>
+                    <span class="badge" style="{{ mem.relationship|relationship_badge_style }} font-weight: 700; font-size: 0.78rem;">
+                      {{ mem.relationship }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Basic Details -->
+              <div style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.4rem;">
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-muted);">📱 Mobile:</span>
+                  <strong style="color: var(--text-dark);">
+                    {% if mem.mobile_number %}+91 {{ mem.mobile_number }}{% else %}+91 {{ current_user.phone }} (Account){% endif %}
+                  </strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-muted);">🎂 Age & Gender:</span>
+                  <strong style="color: var(--text-dark);">{{ mem.age }} yrs &bull; {{ mem.gender }}</strong>
+                </div>
+              </div>
+
+              <!-- Upcoming Appointment Status -->
+              <div style="margin-bottom: 1.25rem;">
+                <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.35rem;">
+                  Appointment Status
+                </div>
+                {% if mem.upcoming_appointment %}
+                  <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-sm); padding: 0.75rem 0.9rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.2rem;">
+                      <strong style="color: #15803d; font-size: 0.92rem;">
+                        🟢 Upcoming: {{ mem.upcoming_appointment.doctor_name }}
+                      </strong>
+                      <span class="badge badge-confirmed" style="font-size: 0.7rem;">Confirmed</span>
+                    </div>
+                    <div style="font-size: 0.82rem; color: #166534;">
+                      {{ translate_specialization(mem.upcoming_appointment.specialization) }} &bull; {{ mem.upcoming_appointment.hospital_name }}
+                    </div>
+                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-dark); margin-top: 0.3rem;">
+                      📅 {{ mem.upcoming_appointment.appointment_date }} at {{ mem.upcoming_appointment.appointment_time }} IST
+                    </div>
+                    <div style="margin-top: 0.4rem;">
+                      <a href="{{ url_for('confirmation', appointment_id=mem.upcoming_appointment.id) }}" style="font-size: 0.82rem; color: var(--primary); font-weight: 600; text-decoration: underline;">
+                        View Receipt &rarr;
+                      </a>
+                    </div>
+                  </div>
+                {% else %}
+                  <div style="background: #f8fafc; border: 1px dashed var(--border-color); border-radius: var(--radius-sm); padding: 0.75rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                    ⚪ No upcoming appointments
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Card Actions -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+              <a href="{{ url_for('book_wizard', target_type='family', member_id=mem.id) }}" class="btn btn-primary btn-sm" style="flex: 1; text-align: center; white-space: nowrap;">
+                📅 Book
+              </a>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openViewModal({{ mem.id }}, '{{ mem.full_name|replace("'", "\\'") }}', '{{ mem.relationship }}', '{{ mem.mobile_number }}', {{ mem.age }}, '{{ mem.gender }}', '{% if mem.upcoming_appointment %}{{ mem.upcoming_appointment.doctor_name|replace("'", "\\'") }}{% endif %}', '{% if mem.upcoming_appointment %}{{ mem.upcoming_appointment.specialization }}{% endif %}', '{% if mem.upcoming_appointment %}{{ mem.upcoming_appointment.hospital_name|replace("'", "\\'") }}{% endif %}', '{% if mem.upcoming_appointment %}{{ mem.upcoming_appointment.appointment_date }}{% endif %}', '{% if mem.upcoming_appointment %}{{ mem.upcoming_appointment.appointment_time }}{% endif %}', {{ mem.total_appointments|default(0) }}, '{% if mem.upcoming_appointment %}{{ url_for('confirmation', appointment_id=mem.upcoming_appointment.id) }}{% endif %}')" title="View family member details">
+                👁️ View
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openEditModal({{ mem.id }}, '{{ mem.full_name|replace("'", "\\'") }}', '{{ mem.relationship }}', '{{ mem.mobile_number }}', {{ mem.age }}, '{{ mem.gender }}')" title="Edit details">
+                ✏️ Edit
+              </button>
+              <form method="POST" action="{{ url_for('delete_family_member', member_id=mem.id) }}" onsubmit="return confirm('Are you sure you want to remove {{ mem.full_name }} ({{ mem.relationship }}) from your family members?');" style="display: inline;">
+                <button type="submit" class="btn btn-danger btn-sm" title="Remove family member">
+                  🗑️
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align: center; padding: 3rem 1.5rem;">
+        <div style="font-size: 3rem; margin-bottom: 0.8rem;">👨‍👩‍👧‍👦</div>
+        <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">No Family Members Added Yet</h3>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem; max-width: 500px; margin-left: auto; margin-right: auto;">
+          Add your family members to easily book doctor appointments and coordinate healthcare for them.
+        </p>
+        <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" onclick="openAddModal()">
+            ➕ Add Family Member
+          </button>
+          <form method="POST" action="{{ url_for('seed_demo_family_members_route') }}">
+            <button type="submit" class="btn btn-outline">
+              🔄 Load Sample Family (Lakshmi, Ramesh, Ananya)
+            </button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Mutual Account Coordination Section (Collapsible / Secondary) -->
+  <div style="border-top: 2px dashed var(--border-color); padding-top: 2rem; margin-top: 2rem;">
+    <details style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem 1.25rem;">
+      <summary style="font-weight: 700; color: var(--text-dark); cursor: pointer; font-size: 1.05rem;">
+        🔗 Mutual Family Account Linking & Invitations (Optional)
+      </summary>
+      <div style="margin-top: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
+        <!-- Send Invite -->
+        <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1rem;">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">➕ {{ t('invite_member_card') }}</h3>
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+            Link with another registered MediConnect user to mutually share booking permissions.
+          </p>
+          <form method="POST" action="{{ url_for('send_family_invite') }}">
+            <div class="form-group">
+              <label class="form-label" for="contact">{{ t('invite_input_label') }}</label>
+              <input type="text" id="contact" name="contact" class="form-control" placeholder="{{ t('invite_input_placeholder') }}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="invite_relationship">{{ t('relationship_label') }}</label>
+              <select id="invite_relationship" name="relationship" class="form-control">
+                {% for rel in all_family_relationships %}
+                  <option value="{{ rel }}">{{ rel|relationship_icon }} {{ rel }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">
+              ✉️ {{ t('btn_send_invite') }}
+            </button>
+          </form>
+        </div>
+
+        <!-- Active Mutual Links -->
+        <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1rem;">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">👥 {{ t('active_members') }}</h3>
+          {% if active_members %}
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+              {% for mem in active_members %}
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <strong style="color: var(--text-dark);">{{ mem.full_name }}</strong>
+                    <div style="font-size: 0.82rem; color: var(--text-muted);">{{ mem.relationship }} &bull; {{ mem.phone }}</div>
+                  </div>
+                  <form method="POST" action="{{ url_for('revoke_family_link', link_id=mem.link_id) }}" onsubmit="return confirm('{{ t('revoke_confirm_text') }}');" style="display: inline;">
+                    <button type="submit" class="btn btn-danger btn-sm">✕ {{ t('btn_revoke') }}</button>
+                  </form>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0; text-align: center;">
+              {{ t('no_active_members') }}
+            </p>
+          {% endif %}
+        </div>
+
+        <!-- Incoming Invites -->
+        <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1rem;">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">📩 {{ t('pending_received_invites') }}</h3>
+          {% if incoming_invites %}
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+              {% for inv in incoming_invites %}
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <strong style="color: var(--text-dark);">{{ inv.sender_name }}</strong>
+                    <div style="font-size: 0.82rem; color: var(--text-muted);">{{ inv.relationship }} &bull; {{ inv.sender_email }}</div>
+                  </div>
+                  <div style="display: flex; gap: 0.35rem;">
+                    <form method="POST" action="{{ url_for('respond_family_invite', link_id=inv.link_id) }}" style="display:inline;">
+                      <input type="hidden" name="action" value="accept">
+                      <button type="submit" class="btn btn-primary btn-sm">✓</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('respond_family_invite', link_id=inv.link_id) }}" style="display:inline;">
+                      <input type="hidden" name="action" value="reject">
+                      <button type="submit" class="btn btn-outline btn-sm">✕</button>
+                    </form>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0; text-align: center;">
+              {{ t('no_received_invites') }}
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- ADD FAMILY MEMBER POPUP MODAL -->
+<!-- ========================================================================= -->
+<div id="addMemberModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
+  <div class="card" style="width: 100%; max-width: 580px; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); position: relative; max-height: 90vh; overflow-y: auto; padding: 1.75rem;">
+    <!-- Modal Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.85rem; margin-bottom: 1.25rem;">
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+        <span>➕</span> Add Family Member
+      </h3>
+      <button type="button" onclick="closeAddModal()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('add_family_member') }}" id="addFamilyMemberForm">
+      
+      <!-- STEP 1: RELATIONSHIP SELECTION DROPDOWN & POPUP DISPLAY -->
+      <div id="relationshipSelectionSection" style="margin-bottom: 1.25rem;">
+        <label class="form-label" for="add_relationship" style="font-weight: 700; color: var(--text-dark); margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <span>Select Relationship <span style="color: var(--danger);">*</span></span>
+        </label>
+        
+        <!-- Primary Dropdown displaying all 23 relationships -->
+        <select id="add_relationship" name="relationship" class="form-control" onchange="onRelationshipChanged(this.value)" style="margin-bottom: 0.85rem; font-size: 0.95rem; font-weight: 600;" required>
+          <option value="" disabled selected>-- Select Relationship --</option>
+          {% for rel in all_family_relationships %}
+            <option value="{{ rel }}">{{ rel|relationship_icon }} {{ rel }}</option>
+          {% endfor %}
+        </select>
+
+        <!-- Quick visual interactive chips for all 23 relationships -->
+        <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.4rem;">
+          Or click to choose:
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; max-height: 155px; overflow-y: auto; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-main);">
+          {% for rel in all_family_relationships %}
+            <button type="button" class="rel-chip btn btn-sm btn-outline" data-rel="{{ rel }}" onclick="onRelationshipChanged('{{ rel }}')" style="padding: 0.35rem 0.65rem; font-size: 0.82rem; border-radius: 999px; background: #ffffff; display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; transition: all 0.15s;">
+              <span>{{ rel|relationship_icon }}</span>
+              <span>{{ rel }}</span>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- STEP 2: FIELDS FOR NAME, AGE, GENDER & SAVE BUTTON -->
+      <!-- Displayed after selecting a relationship -->
+      <div id="memberDetailsFieldsSection" style="display: none; border-top: 2px dashed var(--border-color); padding-top: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: var(--radius-sm); padding: 0.6rem 0.9rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span id="activeRelIcon" style="font-size: 1.3rem;">👤</span>
+            <div>
+              <div style="font-size: 0.72rem; color: #0f766e; text-transform: uppercase; font-weight: 700;">Selected Relationship</div>
+              <strong id="activeRelText" style="color: #0f172a; font-size: 0.95rem;"></strong>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline" onclick="changeRelationship()" style="font-size: 0.78rem; padding: 0.25rem 0.55rem; background: #ffffff;">
+            🔄 Change Relationship
+          </button>
+        </div>
+
+        <!-- Name Field -->
+        <div class="form-group">
+          <label class="form-label" for="add_full_name">Name <span style="color: var(--danger);">*</span></label>
+          <input type="text" id="add_full_name" name="full_name" class="form-control" placeholder="Enter Full Name (e.g. Ramesh Kumar)" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <!-- Age Field -->
+          <div class="form-group">
+            <label class="form-label" for="add_age">Age <span style="color: var(--danger);">*</span></label>
+            <input type="number" id="add_age" name="age" class="form-control" min="0" max="130" placeholder="e.g. 58" required>
+          </div>
+
+          <!-- Gender Field -->
+          <div class="form-group">
+            <label class="form-label" for="add_gender">Gender <span style="color: var(--danger);">*</span></label>
+            <select id="add_gender" name="gender" class="form-control" required>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Mobile Number (defaults to account phone if omitted) -->
+        <div class="form-group" style="margin-top: 0.5rem;">
+          <label class="form-label" for="add_mobile_number" style="display: flex; justify-content: space-between;">
+            <span>Mobile Number <small style="color: var(--text-muted); font-weight: normal;">(Optional)</small></span>
+          </label>
+          <input type="tel" id="add_mobile_number" name="mobile_number" class="form-control" placeholder="10-digit mobile number, e.g. 9876543210" pattern="[0-9]{10}">
+          <small style="color: var(--text-muted); font-size: 0.76rem;">Optional. Defaults to your account phone for SMS notifications if left blank.</small>
+        </div>
+
+        <!-- Save Button and Cancel -->
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+          <button type="button" class="btn btn-outline" onclick="closeAddModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveMemberBtn" style="min-width: 120px;">
+            💾 Save
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- EDIT FAMILY MEMBER MODAL -->
+<!-- ========================================================================= -->
+<div id="editMemberModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
+  <div class="card" style="width: 100%; max-width: 500px; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); position: relative; max-height: 90vh; overflow-y: auto; padding: 1.75rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.85rem; margin-bottom: 1.25rem;">
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-dark); margin: 0;">
+        ✏️ Edit Family Member Details
+      </h3>
+      <button type="button" onclick="closeEditModal()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
+    </div>
+
+    <form id="editMemberForm" method="POST" action="">
+      <div class="form-group">
+        <label class="form-label" for="edit_full_name">Name <span style="color: var(--danger);">*</span></label>
+        <input type="text" id="edit_full_name" name="full_name" class="form-control" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="edit_relationship">Relationship <span style="color: var(--danger);">*</span></label>
+        <select id="edit_relationship" name="relationship" class="form-control" required>
+          {% for rel in all_family_relationships %}
+            <option value="{{ rel }}">{{ rel|relationship_icon }} {{ rel }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label" for="edit_age">Age <span style="color: var(--danger);">*</span></label>
+          <input type="number" id="edit_age" name="age" class="form-control" min="0" max="130" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="edit_gender">Gender <span style="color: var(--danger);">*</span></label>
+          <select id="edit_gender" name="gender" class="form-control" required>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="edit_mobile_number">Mobile Number</label>
+        <input type="tel" id="edit_mobile_number" name="mobile_number" class="form-control" pattern="[0-9]{10}">
+        <small style="color: var(--text-muted); font-size: 0.76rem;">Optional. 10-digit mobile number.</small>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+        <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- VIEW FAMILY MEMBER DETAILS MODAL -->
+<!-- ========================================================================= -->
+<div id="viewMemberModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
+  <div class="card" style="width: 100%; max-width: 520px; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); position: relative; max-height: 90vh; overflow-y: auto; padding: 1.75rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.85rem; margin-bottom: 1.25rem;">
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+        <span>👤</span> Family Member Profile
+      </h3>
+      <button type="button" onclick="closeViewModal()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
+    </div>
+
+    <div>
+      <!-- Profile Header -->
+      <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-color);">
+        <div id="view_avatar" style="width: 64px; height: 64px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 2px solid #bae6fd;">
+          👤
+        </div>
+        <div>
+          <h2 id="view_name" style="font-size: 1.4rem; font-weight: 800; color: var(--text-dark); margin-bottom: 0.25rem;"></h2>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <span id="view_relationship_badge" class="badge" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 0.8rem;"></span>
+            <span id="view_gender_badge" class="badge" style="background: #f1f5f9; color: #475569; font-weight: 600; font-size: 0.8rem;"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Basic Profile Fields -->
+      <div style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.92rem;">
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-muted);">📱 Mobile:</span>
+          <strong id="view_mobile" style="color: var(--text-dark);"></strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-muted);">🎂 Age:</span>
+          <strong id="view_age" style="color: var(--text-dark);"></strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-muted);">📋 Total Appointments:</span>
+          <strong id="view_total_appts" style="color: var(--primary);"></strong>
+        </div>
+      </div>
+
+      <!-- Upcoming Appointment Section -->
+      <div style="margin-bottom: 1.5rem;">
+        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">
+          Upcoming Appointment Status
+        </div>
+        <div id="view_upcoming_container">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; border-top: 1px solid var(--border-color); padding-top: 1rem; flex-wrap: wrap;">
+        <a id="view_all_appts_link" href="#" class="btn btn-outline btn-sm">
+          📋 All Appointments
+        </a>
+        <button id="view_edit_btn" type="button" class="btn btn-outline btn-sm">
+          ✏️ Edit Profile
+        </button>
+        <a id="view_book_link" href="#" class="btn btn-primary btn-sm">
+          📅 Book Appointment
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const RELATIONSHIP_ICONS = {
+  'Self': '👤', 'Father': '👨', 'Mother': '👩', 'Husband': '👨', 'Wife': '👩',
+  'Son': '👦', 'Daughter': '👧', 'Brother': '👦', 'Sister': '👧',
+  'Grandfather': '👴', 'Grandmother': '👵', 'Grandson': '👦', 'Granddaughter': '👧',
+  'Uncle': '👨', 'Aunt': '👩', 'Cousin': '👤', 'Father-in-law': '👴',
+  'Mother-in-law': '👵', 'Brother-in-law': '👨', 'Sister-in-law': '👩',
+  'Guardian': '🛡️', 'Caregiver': '🩺', 'Other': '👤'
+};
+
+const MALE_RELS = ['Father', 'Husband', 'Son', 'Brother', 'Grandfather', 'Grandson', 'Uncle', 'Father-in-law', 'Brother-in-law'];
+const FEMALE_RELS = ['Mother', 'Wife', 'Daughter', 'Sister', 'Grandmother', 'Granddaughter', 'Aunt', 'Mother-in-law', 'Sister-in-law'];
+
+function toggleRelDropdown(event) {
+  event.stopPropagation();
+  const menu = document.getElementById('btnRelationshipMenu');
+  if (menu) {
+    menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+  }
+}
+
+function selectRelationshipAndOpenModal(rel) {
+  const menu = document.getElementById('btnRelationshipMenu');
+  if (menu) menu.style.display = 'none';
+  openAddModal(rel);
+}
+
+function onRelationshipChanged(rel) {
+  if (!rel) return;
+  
+  // Set the dropdown value
+  const select = document.getElementById('add_relationship');
+  if (select) select.value = rel;
+
+  // Highlight active chip
+  const chips = document.querySelectorAll('.rel-chip');
+  chips.forEach(c => {
+    if (c.getAttribute('data-rel') === rel) {
+      c.style.background = 'var(--primary)';
+      c.style.color = '#ffffff';
+      c.style.borderColor = 'var(--primary)';
+      c.style.fontWeight = '700';
+    } else {
+      c.style.background = '#ffffff';
+      c.style.color = 'inherit';
+      c.style.borderColor = 'var(--border-color)';
+      c.style.fontWeight = 'normal';
+    }
+  });
+
+  const icon = RELATIONSHIP_ICONS[rel] || '👤';
+  document.getElementById('activeRelIcon').textContent = icon;
+  document.getElementById('activeRelText').textContent = rel;
+
+  const genderSelect = document.getElementById('add_gender');
+  if (FEMALE_RELS.includes(rel)) {
+    genderSelect.value = 'Female';
+  } else if (MALE_RELS.includes(rel)) {
+    genderSelect.value = 'Male';
+  }
+
+  // Show member details fields section (Name, Age, Gender, Save button)
+  const fieldsSec = document.getElementById('memberDetailsFieldsSection');
+  fieldsSec.style.display = 'block';
+
+  // Smoothly focus on Name field
+  setTimeout(() => {
+    const nameInput = document.getElementById('add_full_name');
+    if (nameInput) nameInput.focus();
+  }, 100);
+}
+
+function changeRelationship() {
+  const select = document.getElementById('add_relationship');
+  if (select) {
+    select.focus();
+    select.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function openAddModal(preselectedRel) {
+  const modal = document.getElementById('addMemberModal');
+  const fieldsSec = document.getElementById('memberDetailsFieldsSection');
+  const select = document.getElementById('add_relationship');
+  const menu = document.getElementById('btnRelationshipMenu');
+  if (menu) menu.style.display = 'none';
+
+  if (preselectedRel) {
+    onRelationshipChanged(preselectedRel);
+  } else {
+    // Reset form and hide fields until relationship selected
+    document.getElementById('addFamilyMemberForm').reset();
+    select.value = "";
+    fieldsSec.style.display = 'none';
+    const chips = document.querySelectorAll('.rel-chip');
+    chips.forEach(c => {
+      c.style.background = '#ffffff';
+      c.style.color = 'inherit';
+      c.style.borderColor = 'var(--border-color)';
+      c.style.fontWeight = 'normal';
+    });
+  }
+  modal.style.display = 'flex';
+}
+
+function closeAddModal() {
+  const modal = document.getElementById('addMemberModal');
+  modal.style.display = 'none';
+}
+
+function openEditModal(id, name, rel, phone, age, gender) {
+  const modal = document.getElementById('editMemberModal');
+  const form = document.getElementById('editMemberForm');
+  form.action = `/family/edit/${id}`;
+  document.getElementById('edit_full_name').value = name;
+  document.getElementById('edit_relationship').value = rel;
+  document.getElementById('edit_mobile_number').value = phone || '';
+  document.getElementById('edit_age').value = age;
+  document.getElementById('edit_gender').value = gender;
+  modal.style.display = 'flex';
+}
+
+function closeEditModal() {
+  const modal = document.getElementById('editMemberModal');
+  modal.style.display = 'none';
+}
+
+function openViewModal(id, name, rel, phone, age, gender, docName, docDept, docHosp, appDate, appTime, totalAppts, receiptUrl) {
+  document.getElementById('view_name').textContent = name;
+  document.getElementById('view_relationship_badge').textContent = rel;
+  document.getElementById('view_gender_badge').textContent = gender;
+  document.getElementById('view_mobile').textContent = phone ? ('+91 ' + phone) : 'Not provided';
+  document.getElementById('view_age').textContent = age + ' years old';
+  document.getElementById('view_total_appts').textContent = totalAppts + ' appointment(s)';
+
+  const icon = RELATIONSHIP_ICONS[rel] || '👤';
+  document.getElementById('view_avatar').textContent = icon;
+
+  if (FEMALE_RELS.includes(rel) || gender === 'Female') {
+    document.getElementById('view_avatar').style.background = '#fce7f3';
+    document.getElementById('view_avatar').style.color = '#be185d';
+    document.getElementById('view_avatar').style.borderColor = '#fbcfe8';
+  } else {
+    document.getElementById('view_avatar').style.background = '#e0f2fe';
+    document.getElementById('view_avatar').style.color = '#0284c7';
+    document.getElementById('view_avatar').style.borderColor = '#bae6fd';
+  }
+
+  const upContainer = document.getElementById('view_upcoming_container');
+  if (docName && appDate) {
+    upContainer.innerHTML = `
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-sm); padding: 0.9rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
+          <strong style="color: #15803d; font-size: 0.95rem;">🟢 Upcoming: ${docName}</strong>
+          <span class="badge badge-confirmed" style="font-size: 0.72rem;">Confirmed</span>
+        </div>
+        <div style="font-size: 0.85rem; color: #166534; margin-bottom: 0.2rem;">
+          ${docDept} &bull; ${docHosp}
+        </div>
+        <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-dark);">
+          📅 ${appDate} at ${appTime} IST
+        </div>
+        ${receiptUrl ? `<div style="margin-top: 0.5rem;"><a href="${receiptUrl}" style="font-size: 0.82rem; color: var(--primary); font-weight: 600; text-decoration: underline;">View Receipt &rarr;</a></div>` : ''}
+      </div>
+    `;
+  } else {
+    upContainer.innerHTML = `
+      <div style="background: #f8fafc; border: 1px dashed var(--border-color); border-radius: var(--radius-sm); padding: 0.85rem; text-align: center; color: var(--text-muted); font-size: 0.88rem;">
+        ⚪ No upcoming appointments currently scheduled.
+      </div>
+    `;
+  }
+
+  document.getElementById('view_book_link').href = `/book?target_type=family&member_id=${id}`;
+  document.getElementById('view_all_appts_link').href = `/appointments?member_id=${id}`;
+  document.getElementById('view_edit_btn').onclick = function() {
+    closeViewModal();
+    openEditModal(id, name, rel, phone, age, gender);
+  };
+
+  document.getElementById('viewMemberModal').style.display = 'flex';
+}
+
+function closeViewModal() {
+  document.getElementById('viewMemberModal').style.display = 'none';
+}
+
+// Close on clicking backdrop or clicking outside dropdown
+window.addEventListener('click', function(e) {
+  const addModal = document.getElementById('addMemberModal');
+  const editModal = document.getElementById('editMemberModal');
+  const viewModal = document.getElementById('viewMemberModal');
+  const menu = document.getElementById('btnRelationshipMenu');
+  const toggleBtn = document.getElementById('btnToggleRelDropdown');
+
+  if (e.target === addModal) addModal.style.display = 'none';
+  if (e.target === editModal) editModal.style.display = 'none';
+  if (e.target === viewModal) viewModal.style.display = 'none';
+  if (menu && menu.style.display === 'block' && e.target !== toggleBtn && !menu.contains(e.target)) {
+    menu.style.display = 'none';
+  }
+});
+</script>
+{% endblock %}

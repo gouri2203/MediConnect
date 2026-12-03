@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+  <!-- Breadcrumb / Back button -->
+  <div style="margin-bottom: 1rem;">
+    <a href="{{ url_for('doctors') }}" class="btn btn-outline btn-sm">
+      &larr; {{ t('btn_back') }}
+    </a>
+  </div>
+
+  <!-- Doctor Profile Overview Card -->
+  <div class="card" style="margin-bottom: 2rem;">
+    <div style="display:flex; flex-wrap:wrap; gap:1.5rem; align-items:flex-start;">
+      <div class="doc-avatar" style="width:84px; height:84px; font-size:2.2rem;">
+        {{ doctor.name[4] if doctor.name.startswith('Dr. ') else doctor.name[0] }}
+      </div>
+
+      <div style="flex:1; min-width:280px;">
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.25rem;">
+          <h1 style="font-size:1.85rem; font-weight:800; color:var(--text-dark); margin-bottom:0;">
+            {% if current_lang == 'kn' and doctor.name_kn %}{{ doctor.name_kn }}{% else %}{{ doctor.name }}{% endif %}
+          </h1>
+          {% if doctor.consultation_fee == 0 %}
+            <span class="badge badge-free">Free</span>
+          {% endif %}
+        </div>
+        <div style="color:var(--primary); font-weight:700; font-size:1.1rem; margin-bottom:0.5rem;">
+          {{ translate_specialization(doctor.specialization) }}
+        </div>
+        <div style="color:var(--text-muted); font-size:0.95rem; margin-bottom:0.5rem;">
+          🏥 <strong>{{ doctor.hospital_name }}</strong> &bull; {{ doctor.hospital_area }}, {{ doctor.hospital_address }}
+        </div>
+        <div style="color:var(--text-muted); font-size:0.88rem;">
+          📞 Hospital Contact: {{ doctor.hospital_phone }} | 🚨 Emergency: {{ doctor.emergency_contact }}
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:0.5rem; text-align:right;">
+        <div style="font-size:1.5rem; font-weight:800; color:{% if doctor.consultation_fee == 0 %}#15803d{% else %}var(--text-dark){% endif %};">
+          {% if doctor.consultation_fee == 0 %}Free{% else %}₹{{ "%.0f"|format(doctor.consultation_fee) }}{% endif %}
+        </div>
+        <div style="color:var(--text-muted); font-size:0.85rem;">{{ t('doctor_card_fee') }}</div>
+        <div style="font-weight:700; color:#d97706;">⭐ {{ doctor.rating }} / 5.0</div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border-color); margin-top:1.25rem; padding-top:1.25rem;">
+      <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:0.4rem;">{{ t('qualifications') }}</h3>
+      <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1rem;">{{ doctor.qualifications }} ({{ doctor.experience_years }} {{ t('doctor_card_experience') }})</p>
+
+      <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:0.4rem;">{{ t('bio') }}</h3>
+      <p style="color:var(--text-muted); font-size:0.92rem; line-height:1.6;">
+        {% if current_lang == 'kn' and doctor.bio_kn %}{{ doctor.bio_kn }}{% else %}{{ doctor.bio }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <!-- Interactive 14-Day Calendar & Slot Selector -->
+  <div class="card">
+    <div class="card-header">
+      <h2 style="font-size:1.35rem; font-weight:700;">
+        {{ t('available_slots_for') }}: <span style="color:var(--primary);">{{ selected_date }}</span>
+      </h2>
+      <p style="color:var(--text-muted); font-size:0.9rem;">
+        {{ t('select_date') }} to view real-time available 30-minute consultation slots.
+      </p>
+    </div>
+
+    <!-- 14-Day Horizontal Date Bar -->
+    <div class="date-selector-bar">
+      {% for d in available_dates %}
+        <a href="{{ url_for('doctor_detail', doctor_id=doctor.id, date=d.date_str) }}" 
+           class="date-pill {% if d.date_str == selected_date %}active{% endif %}">
+          <div class="day">{{ d.day_name }}</div>
+          <div class="num">{{ d.day_number }}</div>
+          <div class="day">{{ d.month_name }}</div>
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- Slots Grid -->
+    <div class="slots-grid">
+      {% for slot in slots %}
+        {% if slot.is_available %}
+          <a href="{{ url_for('book_appointment', doctor_id=doctor.id, date=selected_date, time=slot.time) }}" 
+             class="slot-item available" 
+             title="Click to book {{ slot.time }}">
+            {{ slot.time }}
+          </a>
+        {% elif slot.is_booked %}
+          <div class="slot-item booked" title="Booked / Occupied">
+            {{ slot.time }}
+          </div>
+        {% else %}
+          <div class="slot-item past" title="Past slot">
+            {{ slot.time }}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Legend -->
+    <div class="slot-legend">
+      <div class="legend-badge">
+        <div class="legend-indicator avail"></div>
+        <span>{{ t('legend_available') }}</span>
+      </div>
+      <div class="legend-badge">
+        <div class="legend-indicator book"></div>
+        <span>{{ t('legend_booked') }}</span>
+      </div>
+      <div class="legend-badge">
+        <div class="legend-indicator past"></div>
+        <span>{{ t('legend_past') }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

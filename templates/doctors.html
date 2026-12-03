@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+  <div style="margin-bottom: 1.5rem;">
+    <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-dark);">
+      {{ t('doctors_directory_title') }}
+    </h1>
+    <p style="color: var(--text-muted);">
+      {{ t('doctors_directory_subtitle') }}
+    </p>
+  </div>
+
+  <!-- Filter & Search Card -->
+  <div class="card" style="margin-bottom: 2rem;">
+    <form method="GET" action="{{ url_for('doctors') }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">{{ t('search_placeholder') }}</label>
+          <input type="text" name="q" class="form-control" placeholder="Search by name, specialty..." value="{{ search_query }}">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">{{ t('all_specializations') }}</label>
+          <select name="specialization" class="form-control">
+            <option value="">-- {{ t('all_specializations') }} --</option>
+            {% for spec in all_specializations %}
+              <option value="{{ spec }}" {% if selected_specialization == spec %}selected{% endif %}>
+                {{ translate_specialization(spec) }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">{{ t('all_hospitals') }}</label>
+          <select name="hospital" class="form-control">
+            <option value="">-- {{ t('all_hospitals') }} --</option>
+            {% for hosp in all_hospitals %}
+              <option value="{{ hosp.id }}" {% if selected_hospital == hosp.id|string %}selected{% endif %}>
+                {{ hosp.name }} ({{ hosp.area }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">
+            🔍 {{ t('btn_filter') }}
+          </button>
+          {% if search_query or selected_specialization or selected_hospital %}
+            <a href="{{ url_for('doctors') }}" class="btn btn-outline" title="{{ t('btn_reset') }}">
+              🔄
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Doctors Count Indicator -->
+  <div style="margin-bottom: 1rem; font-size: 0.95rem; color: var(--text-muted);">
+    Showing <strong>{{ doctors|length }}</strong> available specialists in Bengaluru
+  </div>
+
+  <!-- Doctors Grid -->
+  {% if doctors %}
+    <div class="doctor-grid">
+      {% for doc in doctors %}
+        <div class="doctor-card">
+          <div>
+            <div class="doc-header">
+              <div class="doc-avatar">{{ doc.name[4] if doc.name.startswith('Dr. ') else doc.name[0] }}</div>
+              <div>
+                <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                  <h3 class="doc-name" style="margin-bottom:0;">
+                    {% if current_lang == 'kn' and doc.name_kn %}{{ doc.name_kn }}{% else %}{{ doc.name }}{% endif %}
+                  </h3>
+                  {% if doc.consultation_fee == 0 %}
+                    <span class="badge badge-free">Free</span>
+                  {% endif %}
+                </div>
+                <div class="doc-spec">{{ translate_specialization(doc.specialization) }}</div>
+                <div class="doc-hospital">🏥 {{ doc.hospital_name }} ({{ doc.hospital_area }})</div>
+              </div>
+            </div>
+
+            <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">
+              <strong>{{ t('qualifications') }}:</strong> {{ doc.qualifications }}
+            </div>
+
+            <div class="doc-meta">
+              <div class="meta-item">
+                <span>⭐</span>
+                <strong>{{ doc.rating }}</strong>
+              </div>
+              <div class="meta-item">
+                <span>🎓</span>
+                <span>{{ doc.experience_years }} {{ t('doctor_card_experience') }}</span>
+              </div>
+              <div class="meta-item">
+                <span>💳</span>
+                {% if doc.consultation_fee == 0 %}
+                  <strong style="color: #15803d;">Free</strong>
+                {% else %}
+                  <strong>₹{{ "%.0f"|format(doc.consultation_fee) }}</strong>
+                {% endif %}
+              </div>
+            </div>
+
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5; margin-bottom:1.25rem;">
+              {% if current_lang == 'kn' and doc.bio_kn %}{{ doc.bio_kn }}{% else %}{{ doc.bio }}{% endif %}
+            </p>
+          </div>
+
+          <div style="display:flex; gap:0.5rem; margin-top:auto;">
+            <a href="{{ url_for('doctor_detail', doctor_id=doc.id) }}" class="btn btn-outline btn-sm" style="flex:1;">
+              📅 {{ t('btn_view_details') }}
+            </a>
+            <a href="{{ url_for('book_appointment', doctor_id=doc.id) }}" class="btn btn-primary btn-sm" style="flex:1;">
+              ⚡ {{ t('btn_book_now') }}
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: 3rem 1.5rem;">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
+      <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">{{ t('no_doctors_found') }}</h3>
+      <a href="{{ url_for('doctors') }}" class="btn btn-outline btn-sm">{{ t('btn_reset') }}</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

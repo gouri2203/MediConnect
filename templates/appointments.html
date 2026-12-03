@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+      <h1 style="font-size:1.85rem; font-weight:800; color:var(--text-dark);">
+        {{ t('my_appointments_title') }}
+      </h1>
+      <p style="color:var(--text-muted);">
+        {{ t('my_appointments_subtitle') }}
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+      <a href="{{ url_for('book_wizard') }}" class="btn btn-primary">
+        ➕ Book Appointment
+      </a>
+      <a href="{{ url_for('family') }}" class="btn btn-outline">
+        👨‍👩‍👧 Family Members
+      </a>
+    </div>
+  </div>
+
+  <!-- Appointment Records Filter Bar: All | My Appointments | Family Appointments -->
+  <div class="card" style="margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.25rem;">👨‍👩‍👧‍👦</span>
+        <div>
+          <strong style="color: var(--text-dark); font-size: 0.95rem;">Appointment Filter:</strong>
+          <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 0.25rem;">
+            {% if selected_member_name %}
+              Showing: <strong style="color: var(--primary);">{{ selected_member_name }}</strong>
+            {% else %}
+              Manage appointments across self and family members
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+        <a href="{{ url_for('my_appointments', tab=active_tab, filter='all') }}" 
+           class="btn btn-sm {% if appt_filter == 'all' and not selected_patient_id and not selected_member_id %}btn-primary{% else %}btn-outline{% endif %}">
+          All Appointments
+        </a>
+        <a href="{{ url_for('my_appointments', tab=active_tab, filter='self') }}" 
+           class="btn btn-sm {% if appt_filter == 'self' %}btn-primary{% else %}btn-outline{% endif %}">
+          👤 My Appointments
+        </a>
+        <a href="{{ url_for('my_appointments', tab=active_tab, filter='family') }}" 
+           class="btn btn-sm {% if appt_filter == 'family' %}btn-primary{% else %}btn-outline{% endif %}">
+          👨‍👩‍👧 Family Appointments
+        </a>
+      </div>
+    </div>
+
+    <!-- Quick filter chips for individual family members -->
+    {% if managed_members or family_members %}
+      <div style="margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px dashed var(--border-color); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">Filter by Member:</span>
+        <a href="{{ url_for('my_appointments', tab=active_tab, filter='all') }}" 
+           style="text-decoration: none;">
+          <span class="badge {% if not selected_patient_id and not selected_member_id and appt_filter == 'all' %}badge-confirmed{% else %}badge-active{% endif %}" style="font-size: 0.78rem;">
+            All
+          </span>
+        </a>
+        <a href="{{ url_for('my_appointments', tab=active_tab, filter='self') }}" 
+           style="text-decoration: none;">
+          <span class="badge {% if appt_filter == 'self' or selected_patient_id == current_user.id %}badge-confirmed{% else %}badge-active{% endif %}" style="font-size: 0.78rem;">
+            👤 {{ current_user.full_name }} (Self)
+          </span>
+        </a>
+        {% for mem in managed_members %}
+          <a href="{{ url_for('my_appointments', tab=active_tab, member_id=mem.id) }}" 
+             style="text-decoration: none;">
+            <span class="badge {% if selected_member_id == mem.id|string %}badge-confirmed{% else %}badge-active{% endif %}" style="font-size: 0.78rem;">
+              {{ mem.relationship|relationship_icon }} {{ mem.full_name }} ({{ mem.relationship }})
+            </span>
+          </a>
+        {% endfor %}
+        {% for mem in family_members %}
+          <a href="{{ url_for('my_appointments', tab=active_tab, patient_id=mem.id) }}" 
+             style="text-decoration: none;">
+            <span class="badge {% if selected_patient_id == mem.id %}badge-confirmed{% else %}badge-active{% endif %}" style="font-size: 0.78rem;">
+              👨‍👩‍👧 {{ mem.full_name }}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Tabs Navigation (Upcoming, Completed, Cancelled) -->
+  <div style="display:flex; gap:0.5rem; border-bottom:1px solid var(--border-color); margin-bottom:1.5rem; overflow-x:auto;">
+    <a href="{{ url_for('my_appointments', tab='upcoming', filter=appt_filter, patient_id=selected_patient_id, member_id=selected_member_id) }}" 
+       style="padding:0.75rem 1.25rem; font-weight:700; font-size:0.95rem; border-bottom:3px solid {% if active_tab == 'upcoming' %}var(--primary){% else %}transparent{% endif %}; color:{% if active_tab == 'upcoming' %}var(--primary){% else %}var(--text-muted){% endif %}; text-decoration:none;">
+      ⏳ {{ t('tab_upcoming') }} ({{ upcoming|length }})
+    </a>
+    <a href="{{ url_for('my_appointments', tab='completed', filter=appt_filter, patient_id=selected_patient_id, member_id=selected_member_id) }}" 
+       style="padding:0.75rem 1.25rem; font-weight:700; font-size:0.95rem; border-bottom:3px solid {% if active_tab == 'completed' %}var(--primary){% else %}transparent{% endif %}; color:{% if active_tab == 'completed' %}var(--primary){% else %}var(--text-muted){% endif %}; text-decoration:none;">
+      ✅ {{ t('tab_completed') }} ({{ completed|length }})
+    </a>
+    <a href="{{ url_for('my_appointments', tab='cancelled', filter=appt_filter, patient_id=selected_patient_id, member_id=selected_member_id) }}" 
+       style="padding:0.75rem 1.25rem; font-weight:700; font-size:0.95rem; border-bottom:3px solid {% if active_tab == 'cancelled' %}var(--primary){% else %}transparent{% endif %}; color:{% if active_tab == 'cancelled' %}var(--primary){% else %}var(--text-muted){% endif %}; text-decoration:none;">
+      🚫 {{ t('tab_cancelled') }} ({{ cancelled|length }})
+    </a>
+  </div>
+
+  <!-- Tab Content -->
+  {% set current_list = upcoming if active_tab == 'upcoming' else (completed if active_tab == 'completed' else cancelled) %}
+
+  {% if current_list %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ t('col_ref') }}</th>
+            <th>Patient Name</th>
+            <th>Relationship</th>
+            <th>Doctor</th>
+            <th>Department</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Appointment Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in current_list %}
+            <tr>
+              <td>
+                <a href="{{ url_for('confirmation', appointment_id=appt.id) }}" style="font-weight:700;">
+                  {{ appt.reference_no }}
+                </a>
+              </td>
+              <td>
+                <div style="font-weight:700; color:var(--text-dark);">{{ appt.patient_name }}</div>
+                {% if appt.booked_by_name %}
+                  <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
+                    Booked by: <strong style="color:var(--text-dark);">{{ appt.booked_by_name }}</strong>
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge" style="
+                  background: {% if appt.relationship == 'Myself' %}#e0f2fe; color: #0369a1; border: 1px solid #bae6fd;
+                              {% elif appt.relationship in ['Mother', 'Father'] %}#ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+                              {% elif appt.relationship in ['Sister', 'Brother'] %}#eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+                              {% else %}#f8fafc; color: #475569; border: 1px solid #cbd5e1;{% endif %};
+                  font-weight: 700; font-size: 0.78rem;">
+                  {{ appt.relationship }}
+                </span>
+              </td>
+              <td>
+                <div style="font-weight:600; color:var(--text-dark);">{{ appt.doctor_name }}</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">{{ appt.hospital_name }}</div>
+              </td>
+              <td>
+                <span style="color:var(--primary); font-weight:700; font-size:0.88rem;">
+                  {{ translate_specialization(appt.specialization) }}
+                </span>
+              </td>
+              <td>
+                <div style="white-space: nowrap;">📅 {{ appt.appointment_date }}</div>
+              </td>
+              <td>
+                <div style="font-weight:700; color:var(--text-dark); white-space: nowrap;">⏰ {{ appt.appointment_time }} IST</div>
+              </td>
+              <td>
+                {% if appt.status == 'CONFIRMED' %}
+                  <span class="badge badge-confirmed">{{ t('status_confirmed') }}</span>
+                {% elif appt.status == 'CANCELLED' %}
+                  <span class="badge badge-cancelled">{{ t('status_cancelled') }}</span>
+                {% elif appt.status == 'RESCHEDULED' %}
+                  <span class="badge badge-rescheduled">{{ t('status_rescheduled') }}</span>
+                {% else %}
+                  <span class="badge badge-completed">{{ t('status_completed') }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex; gap:0.4rem; align-items:center;">
+                  <a href="{{ url_for('confirmation', appointment_id=appt.id) }}" class="btn btn-outline btn-sm" title="View / Print Receipt">
+                    📄
+                  </a>
+
+                  {% if appt.status == 'CONFIRMED' %}
+                    <a href="{{ url_for('reschedule_appointment', appointment_id=appt.id) }}" class="btn btn-outline btn-sm" title="{{ t('btn_reschedule') }}">
+                      🔄
+                    </a>
+
+                    {% if appt.can_cancel %}
+                      <form method="POST" action="{{ url_for('cancel_appointment', appointment_id=appt.id) }}" onsubmit="return confirm('{{ t('cancel_modal_text') }}');" style="display:inline;">
+                        <button type="submit" class="btn btn-danger btn-sm" title="{{ t('btn_cancel') }}">
+                          ✕
+                        </button>
+                      </form>
+                    {% else %}
+                      <span title="{{ t('cancel_policy_note') }}" style="font-size:0.8rem; color:var(--text-muted); cursor:help;">
+                        ⚠️ &lt; 2 hrs
+                      </span>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center; padding:3.5rem 1.5rem;">
+      <div style="font-size:3rem; margin-bottom:1rem;">📂</div>
+      <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:0.5rem;">No appointments found</h3>
+      <p style="color:var(--text-muted); margin-bottom:1.5rem;">There are no appointments matching this filter.</p>
+      <a href="{{ url_for('book_wizard') }}" class="btn btn-primary">➕ Book an Appointment</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
